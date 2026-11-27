@@ -22,13 +22,13 @@ Neu hier: [Installation](01-einrichtung/01-installation.md), dann
 
 ## Kontakt
 
-| ![](https://code.bashclub.org/bashclub/checkmk-opnsense-agent/raw/branch/main/docs/handbuch/logo-spille-it.png) | ![](https://code.bashclub.org/bashclub/checkmk-opnsense-agent/raw/branch/main/docs/handbuch/logo-bashclub.png) |
-|:---:|:---:|
-| **Spille IT Solutions** | **bashclub** |
-| Thorsten Spille, bashclub-Kernteam, Maintainer von checkmk-opnsense-agent | Community rund um Proxmox, ZFS und Linux, entstanden bei der sysops GmbH |
-| Kommerzieller Support, Einrichtung und Wartung | Videos: [YouTube-Kanal sysopstv](https://www.youtube.com/@sysopstv) |
-| [spille-it.de](https://spille-it.de) | [code.bashclub.org](https://code.bashclub.org/bashclub/checkmk-opnsense-agent) |
-| [kontakt@spille-it.de](mailto:kontakt@spille-it.de) | [github.com/bashclub](https://github.com/bashclub) |
+| ![](https://code.bashclub.org/bashclub/checkmk-opnsense-agent/raw/branch/main/docs/handbuch/logo-bashclub.png) |
+|:---:|
+| **bashclub** |
+| Community rund um Proxmox, ZFS und Linux, entstanden bei der sysops GmbH |
+| Maintainer von checkmk-opnsense-agent: Thorsten Spille, bashclub-Kernteam |
+| Stammtisch: [stammtisch.bashclub.org](https://stammtisch.bashclub.org/) · Videos: [YouTube-Kanal sysopstv](https://www.youtube.com/@sysopstv) |
+| [code.bashclub.org](https://code.bashclub.org/bashclub/checkmk-opnsense-agent) · [github.com/bashclub](https://github.com/bashclub) |
 
 **Fehler, Fragen, Wünsche:** Issues im Repository
 [code.bashclub.org/bashclub/checkmk-opnsense-agent](https://code.bashclub.org/bashclub/checkmk-opnsense-agent/issues).
