@@ -61,11 +61,19 @@ Ab 1.2.17 prüft der Agent einmal am Tag, ob es eine neue Version gibt:
 | Zustand | Bedeutung |
 |---|---|
 | OK | Version aktuell, oder keine Prüfung möglich (kein Internet) |
-| WARN | Ein neues Release ist da; auf Testing auch eine neuere Testing-Version |
+| WARN | Ein neues Release ist da; auf Testing auch eine neuere Testing-Version; ab 1.2.22 auch: eine zweite Agent-Datei liegt in `rc.syshook.d/start` |
 
 Ab 1.2.21 nennt der Text außerdem, ob das automatische Update eingerichtet ist und wann es läuft, z. B.
 `auto update daily 03:00 (main)`, `auto update Mon,Wed 04:30 (testing)` oder `auto update off`; auf den Zustand hat das
 keinen Einfluss. Fehlt die configd-Aktion zu einem Job, steht das ebenfalls dort.
+
+**Zweite Agent-Datei:** Liegt neben `99-checkmk_agent` eine ältere Kopie in `/usr/local/etc/rc.syshook.d/start` (z. B.
+`99-checkmk-agent` mit Bindestrich aus einer alten Installation), startet beim Boot die Datei, die alphabetisch zuerst
+kommt. Sie belegt Port 6556 und liefert ihre alte Ausgabe; Checkmk meldet dann neue Services als „Item not found in
+monitoring data“. Das automatische Update erneuert nur `99-checkmk_agent`. Ab 1.2.22 beenden und löschen `--update` (auch
+der Cronjob, jede Nacht, auch ohne neue Version), `--start` und `--restart` solche Kopien und schreiben ins Systemlog
+`removed old agent …`. Gelöscht wird nur, wenn der Agent selbst als `99-checkmk_agent` läuft; eine Kopie unter
+anderem Namen meldet nur WARN.
 
 Wer das Release nutzt, wird nur über Releases informiert. Ohne Internetzugang bleibt der Service OK und nennt den
 Grund; nach einem Fehler versucht er es nach einer Stunde erneut. Die Abfrage geht an code.bashclub.org (HTTPS; gelesen

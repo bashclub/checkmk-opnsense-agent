@@ -38,6 +38,7 @@ Den laufenden Dienst so abfragen, wie Checkmk es tut (entschlüsselt mit `encryp
 | Zeitüberschreitung | Firewall-Regel fehlt | Regel für TCP 6556 vom Checkmk-Server ([Installation](../01-einrichtung/01-installation.md#firewall-regel)) |
 | Verbindung wird sofort geschlossen, keine Daten | `onlyfrom` nennt den Checkmk-Server nicht; bis 1.2.17 jeder IPv4-Client | Systemlog: `Client … not allowed`; Adresse prüfen, ab 1.2.18 aktualisieren ([An Checkmk anbinden](../01-einrichtung/02-checkmk-anbinden.md#zugriff-beschränken-onlyfrom)) |
 | „Unsupported agent output“, unlesbare Daten | Agent verschlüsselt, Checkmk nicht (oder umgekehrt, anderes Passwort) | Regel „Symmetric encryption“ in Checkmk und `encrypt` vergleichen |
+| Neuere Services „Item not found in monitoring data“ nach einem Reboot, `Version:` in der Ausgabe ist alt | eine zweite, alte Agent-Datei in `/usr/local/etc/rc.syshook.d/start` (z. B. `99-checkmk-agent`) startet beim Boot zuerst | ab 1.2.22 löscht `--update` sie; vorher von Hand löschen, ihren Prozess beenden (`sockstat -l -p 6556`) und `--start` ([Updates](../01-einrichtung/03-updates.md#service-checkmk-agent-update)) |
 | Leere Ausgabe nach Firmware-Update auf 26.7.9 | kaputtes Changelog der OPNsense (bis Agent 1.2.16) | auf 1.2.17 oder neuer aktualisieren |
 
 Das Systemlog des Agents:

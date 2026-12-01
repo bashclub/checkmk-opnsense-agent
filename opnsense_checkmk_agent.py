@@ -33,7 +33,7 @@
 ##
 
 
-__VERSION__ = "1.2.21"
+__VERSION__ = "1.2.22"
 
 import sys
 import os
@@ -733,6 +733,22 @@ class checkmk_checker(object):
         return _text
 
     def checklocal_agentupdate(self):
+        _line = self._agentupdate_line()
+        if is_installed_agent():
+            ## a second agent file starts at boot instead of this one (alphabetical order) and is never updated
+            _old = find_old_agents()
+            if not _old:
+                return [_line]
+            _files = ", ".join(f"{os.path.basename(_path)} ({_version})" for _path,_version in _old)
+            _problem = f"old agent in {SYSHOOK_START_DIR}: {_files}, starts at boot instead of this one; --update or --start removes it"
+        elif os.path.dirname(os.path.realpath(SCRIPTPATH)) == os.path.realpath(SYSHOOK_START_DIR):
+            _problem = (f"agent runs as {os.path.basename(SCRIPTPATH)}, installed name is {os.path.basename(AGENT_PATH)}; "
+                        f"install it as {AGENT_PATH}, its --update removes the other files")
+        else: ## a copy elsewhere, e.g. /tmp for tests
+            return [_line]
+        return [f"{max(int(_line[0]),1)}{_line[1:]} - {_problem}"]
+
+    def _agentupdate_line(self):
         _now = time.time()
         _cache = self._get_storedata("agentupdate","versions") or {}
         if _now - _cache.get("checked",0) > (UPDATE_CHECK_INTERVAL if not _cache.get("error") else UPDATE_CHECK_RETRY):
@@ -750,14 +766,14 @@ class checkmk_checker(object):
         _versions = f"release {_release}" + (f", testing {_testing}" if _testing else "")
         _auto = self._auto_update_text()
         if not _release:
-            return [f'0 "Checkmk Agent Update" update_available=0 Version {__VERSION__}, update check not possible: {_cache.get("error")}, {_auto}']
+            return f'0 "Checkmk Agent Update" update_available=0 Version {__VERSION__}, update check not possible: {_cache.get("error")}, {_auto}'
         _note = (f" (last check failed: {_cache.get('error')})" if _cache.get("error") else "") + f", {_auto}"
         if _current < self._version_tuple(_release):
-            return [f'1 "Checkmk Agent Update" update_available=1 Version {__VERSION__}, update to {_release} available ({_versions}){_note}']
+            return f'1 "Checkmk Agent Update" update_available=1 Version {__VERSION__}, update to {_release} available ({_versions}){_note}'
         if _testing and self._version_tuple(_release) < _current < self._version_tuple(_testing):
-            return [f'1 "Checkmk Agent Update" update_available=1 Version {__VERSION__} (testing), update to testing {_testing} available ({_versions}){_note}']
+            return f'1 "Checkmk Agent Update" update_available=1 Version {__VERSION__} (testing), update to testing {_testing} available ({_versions}){_note}'
         _kind = " (testing)" if _current > self._version_tuple(_release) else ""
-        return [f'0 "Checkmk Agent Update" update_available=0 Version {__VERSION__}{_kind} is up to date ({_versions}){_note}']
+        return f'0 "Checkmk Agent Update" update_available=0 Version {__VERSION__}{_kind} is up to date ({_versions}){_note}'
 
     def check_label(self):
         _ret = ["<<<labels:sep(0)>>>"]
@@ -3627,6 +3643,73 @@ def uninstall_update_cron():
     log("cron job removed")
     print("cron job and configd action removed")
 
+SYSHOOK_START_DIR = "/usr/local/etc/rc.syshook.d/start"
+AGENT_PATH = os.path.join(SYSHOOK_START_DIR,"99-checkmk_agent") ## installed name (README, handbook), the cron job calls it
+
+def is_installed_agent(path=None):
+    return os.path.realpath(path or SCRIPTPATH) == os.path.realpath(AGENT_PATH)
+
+def find_old_agents(own=None,directory=SYSHOOK_START_DIR):
+    ## other copies of this agent in the boot directory, e.g. 99-checkmk-agent from an old manual install: at boot the
+    ## first one in alphabetical order starts and holds port 6556, the automatic update only renews its own file
+    _own = os.path.realpath(own or SCRIPTPATH)
+    _ret = []
+    for _path in sorted(glob.glob(os.path.join(directory,"*"))):
+        if not os.path.isfile(_path) or os.path.realpath(_path) == _own:
+            continue
+        try:
+            with open(_path,"rb") as _f:
+                _head = _f.read(8192).decode("utf-8","replace")
+        except OSError:
+            continue
+        ## every version since 0.6 has the version and "rc.syshook.d/start/99-checkmk_agent" in its first lines
+        _version = re.search(r'^__VERSION__\s*=\s*"([0-9.]+)"',_head,re.M)
+        if _version and "checkmk_agent" in _head:
+            _ret.append((_path,_version.group(1)))
+    return _ret
+
+def _agent_pids(path):
+    ## processes running the file: "python3 /usr/local/etc/rc.syshook.d/start/99-checkmk-agent [--start]"
+    ## two -o: on FreeBSD "-o pid=,command=" is the column pid with the header ",command="
+    _out = subprocess.run(["ps","-axww","-o","pid=","-o","command="],capture_output=True,text=True,timeout=30).stdout
+    _pids = []
+    for _line in _out.splitlines():
+        _fields = _line.split()
+        if len(_fields) >= 3 and path in _fields[1:4] and int(_fields[0]) != os.getpid():
+            _pids.append(int(_fields[0]))
+    return _pids
+
+def remove_old_agents(own=None,directory=SYSHOOK_START_DIR):
+    ## stop and delete other agent copies (see find_old_agents); returns [(path, version, stopped pids)]
+    _removed = []
+    for _path,_version in find_old_agents(own,directory):
+        _pids = _agent_pids(_path)
+        for _pid in _pids:
+            try:
+                os.kill(_pid,signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        for _ in range(50):
+            if not any(check_pid(_pid) for _pid in _pids):
+                break
+            time.sleep(0.1)
+        for _pid in _pids:
+            if check_pid(_pid):
+                try:
+                    os.kill(_pid,signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        try:
+            os.remove(_path)
+        except OSError as e:
+            log(f"old agent {_path} ({_version}) not removed: {e}","err")
+            continue
+        _message = f"removed old agent {_path} ({_version})" + (f", stopped pid {','.join(map(str,_pids))}" if _pids else "")
+        log(_message)
+        print(_message,flush=True) ## before the fork of the daemon, or every fork prints it again
+        _removed.append((_path,_version,_pids))
+    return _removed
+
 if __name__ == "__main__":
     import argparse
     class SmartFormatter(argparse.HelpFormatter):
@@ -3747,6 +3830,19 @@ if __name__ == "__main__":
         #print(f"SYSHOOK {SYSHOOK_METHOD} - {repr(_active_methods)}")
         log(f"using syshook {SYSHOOK_METHOD[0]}")
         setattr(args,SYSHOOK_METHOD[0],True)
+    if is_installed_agent() and (args.start or args.restart or args.update):
+        ## only 99-checkmk_agent cleans up: a copy under another name (or in /tmp for tests) never deletes anything
+        _stopped = [_p for _,_,_pids in remove_old_agents() for _p in _pids]
+        if _pid in _stopped:
+            _pid = 0
+        if _stopped and args.update: ## the old agent served port 6556: start this one, the update restarts it if needed
+            os.system(f"{SCRIPTPATH} --start")
+            time.sleep(3)
+            try:
+                with open(args.pidfile,"rt") as _pidfile:
+                    _pid = int(_pidfile.read())
+            except (OSError,ValueError):
+                _pid = 0
     if args.start:
         if _pid > 0:
             try:
@@ -3774,15 +3870,16 @@ if __name__ == "__main__":
             sys.stderr.flush()
             if args.stop:
                 sys.exit(1)
-        try:
-            print("stopping")
-            os.kill(_pid,signal.SIGTERM)
-        except ProcessLookupError:
-            if os.path.exists(args.pidfile):
-                os.remove(args.pidfile)
+        else: ## never os.kill(0): that is the whole process group, e.g. the ssh session
+            try:
+                print("stopping",flush=True)
+                os.kill(_pid,signal.SIGTERM)
+            except ProcessLookupError:
+                if os.path.exists(args.pidfile):
+                    os.remove(args.pidfile)
 
         if args.restart:
-            print("starting")
+            print("starting",flush=True)
             time.sleep(3)
             _server.daemonize()
 
