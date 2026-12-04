@@ -6,7 +6,7 @@ Development moved to https://code.bashclub.org/bashclub/checkmk-opnsense-agent w
 After an update, run a service discovery in Checkmk: several checks report new services or no longer report
 services that were wrong before.
 
-## 1.2.22 – unreleased
+## 1.2.22 – 2026-12-04
 - Old agent copies in `/usr/local/etc/rc.syshook.d/start` (e.g. `99-checkmk-agent` from an old manual install) are
   stopped and deleted by `--update` (also the cron job, even when up to date), `--start` and `--restart`. At boot the
   first file in alphabetical order started, held port 6556 and served its old output, while the automatic update only
