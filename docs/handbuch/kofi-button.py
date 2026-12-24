@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Draw the Ko-fi button of the handbook as a PNG, in the style of the Ko-fi widget (Widget_2.js): Outline and the
-README pages show no JavaScript, so the button is a picture with the text and the color of choice (default: the orange of the Spille IT Solutions logo).
+"""Draw the Ko-fi button of the handbook as a PNG, in the style of the Ko-fi widget (Widget_2.js): the handbook
+(man.bashclub.org, no foreign scripts) and the README pages show no JavaScript, so the button is a picture with the text and the color of choice (default: the orange of the Spille IT Solutions logo).
 
   kofi-button.py <out.png> [<text>] [<color>] [<question>]
                   default: "Unterstütze die Entwicklung" #E67224, no question; with a question it stands centered

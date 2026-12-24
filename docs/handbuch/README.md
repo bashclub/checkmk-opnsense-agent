@@ -3,12 +3,12 @@
 Das Handbuch entsteht hier im Repo und erscheint öffentlich, ohne Login, auf https://man.bashclub.org/checkmk-opnsense-agent/
 (Workflow `man`, siehe Veröffentlichen). Die alten Adressen auf docs.bashclub.org leiten dorthin weiter.
 
-Jeder Push auf `main` veröffentlicht die geänderten Seiten (`.forgejo/workflows/handbuch.yml`, `ci.sh`,
-`render.py publish`, Secret `OUTLINE_API_KEY`). Weil `main` nur Releases bekommt, zeigt Outline immer den Stand des
-aktuellen Releases; `testing` ändert das Handbuch, ohne es zu veröffentlichen. `tests/handbuch.sh` prüft das Handbuch
-in jeder CI: jede Option und jeder Check steht in der Referenz, jeder Artikel lässt sich aufbereiten.
+Jeder Push auf `main` liefert das Handbuch aus (`.forgejo/workflows/man.yml`). Weil `main` nur Releases bekommt,
+zeigt man.bashclub.org immer den Stand des aktuellen Releases; `testing` ändert das Handbuch, ohne es zu
+veröffentlichen. `tests/handbuch.sh` prüft das Handbuch in jeder CI: jede Option und jeder Check steht in der Referenz,
+jeder Artikel hat einen Kopf mit Titel und Links auf vorhandene Dateien (`docs/handbuch/check.py`).
 
-**Git ist die Quelle.** Änderungen direkt in Outline werden beim nächsten Veröffentlichen überschrieben.
+**Git ist die Quelle.** Jede Seite endet mit einem Link auf ihre Datei hier.
 
 ## Aufbau
 - Ein Ordner je Bereich (`01-einrichtung`, `02-referenz`, …), die Nummer bestimmt die Reihenfolge.
@@ -21,12 +21,10 @@ Jede Datei beginnt mit einem Kopf:
 ---
 title: Installation
 audience: Admin
-outline:
 ---
 ```
-- `title`: Titel in Outline. Der Text beginnt ohne Überschrift erster Ebene (`#`).
+- `title`: Titel der Seite. Der Text beginnt ohne Überschrift erster Ebene (`#`), die Seite zeigt den Titel selbst.
 - `audience`: `Anwender`, `Admin` oder `Anwender, Admin`.
-- `outline`, `outline_id`: Adresse und ID der Seite in Outline, beim ersten Veröffentlichen eingetragen.
 
 ## Versionen
 Das Handbuch beschreibt den Agent ab 1.2.17. Funktionen und Fixes ab 1.2.17 nennen ihre Version („ab 1.2.18“).
@@ -55,21 +53,21 @@ Geändertes Verhalten steht in einer Hinweisbox mit altem und neuem Verhalten:
   wenn sich der Betrieb ändert, mit Versionsvermerk beschrieben.
 
 ## Veröffentlichen
-**Outline wird abgelöst:** Das Handbuch erscheint auf `https://man.bashclub.org/checkmk-opnsense-agent/` (Workflow
-`.forgejo/workflows/man.yml`, Baustein `man` aus `bashclub/ci-tools`, MkDocs + Material). Jeder PR baut und prüft
-es (`mkdocs build --strict`, CSP) und legt die Seite als Artefakt ab; jeder Push auf main liefert es aus, ein
-manueller Start des Workflows rollt neu aus. Nach Outline schreibt die CI nicht mehr, `handbuch.yml` prüft nur noch
-(`tests/handbuch.sh`). Was folgt, beschreibt das alte Verfahren und entfällt mit dem Abschalten von Outline;
-`outline` und `outline_id` im Kopf bleiben stehen, daraus entstehen die Weiterleitungen der alten Adressen.
-Die Adressen auf man.bashclub.org lassen die Nummern weg (`01-bereich/02-artikel.md` → `/checkmk-opnsense-agent/bereich/artikel/`).
+Das Handbuch erscheint auf `https://man.bashclub.org/checkmk-opnsense-agent/` (Workflow `.forgejo/workflows/man.yml`, Baustein `man`
+aus `bashclub/ci-tools`, MkDocs + Material). Jeder PR baut und prüft es (`mkdocs build --strict`: Links und Anker;
+CSP) und legt die Seite als Artefakt `man-checkmk-opnsense-agent` am Lauf ab. Jeder Push auf `main` liefert sie aus, ein manueller
+Start des Workflows rollt neu aus. Neue, verschobene oder umbenannte Artikel brauchen nichts weiter: Navigation,
+„Weiter“-Links, Ko-fi-Block und der Hinweis auf die Quelle entstehen beim Bauen.
 
-`render.py publish` legt Artikel ohne `outline_id` selbst an (gesucht wird zuerst über den Titel unter ihrem
-Bereich), bringt alle Seiten in die Reihenfolge des Handbuchs und aktualisiert die geänderten. `outline` und
-`outline_id` im Kopf sind danach optional, machen aber Umbenennungen sicher: Ohne ID legt ein neuer Titel eine neue
-Seite an, die alte bleibt stehen. Von Hand:
-```sh
-docs/handbuch/render.py list
-docs/handbuch/render.py render docs/handbuch/01-einrichtung/01-installation.md --allow-missing
-docs/handbuch/render.py publish --dry-run
+Die Adressen lassen die Nummern weg (`01-bereich/02-artikel.md` → `/checkmk-opnsense-agent/bereich/artikel/`). Wer einen Artikel
+umbenennt oder verschiebt, ändert seine Adresse: Links von außen auf die alte Adresse gehen dann ins Leere. Die alten
+Adressen auf docs.bashclub.org (Outline, abgeschaltet) leitet der Webserver weiter.
+
+Die Bilder des Ko-fi-Blocks (`kofi-block.png`, `kofi-button.png`, englisch `kofi-button-en.png` für die README)
+zeichnet `kofi-button.py` im Stil des Ko-fi-Widgets, mit Text, Farbe und Frage als Argumenten.
+
+Lokal prüfen:
+```bash
+tests/handbuch.sh
+docs/handbuch/check.py list
 ```
-Alle Seiten neu veröffentlichen: Workflow `handbuch` von Hand starten (workflow_dispatch).

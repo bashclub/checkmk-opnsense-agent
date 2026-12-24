@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 name: handbuch
 # Das Handbuch (docs/handbuch) in jedem PR und Push prüfen (tests/handbuch.sh: Aufbau, Köpfe, Links, kopierbare
-# Befehle). Veröffentlicht wird es als statische Seite auf man.bashclub.org (Workflow man); Outline wird abgelöst und
-# nicht mehr beschrieben.
+# Befehle). Veröffentlicht wird es als statische Seite auf man.bashclub.org (Workflow man).
 on:
   push:
     branches: [main]
