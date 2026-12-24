@@ -57,6 +57,14 @@ Geändertes Verhalten steht in einer Hinweisbox mit altem und neuem Verhalten:
   wenn sich der Betrieb ändert, mit Versionsvermerk beschrieben.
 
 ## Veröffentlichen
+**Outline wird abgelöst:** Das Handbuch erscheint auf `https://man.bashclub.org/checkmk-opnsense-agent/` (Workflow
+`.forgejo/workflows/man.yml`, Baustein `man` aus `bashclub/ci-tools`, MkDocs + Material). Jeder PR baut und prüft
+es (`mkdocs build --strict`, CSP) und legt die Seite als Artefakt ab; jeder Push auf main liefert es aus, ein
+manueller Start des Workflows rollt neu aus. Nach Outline schreibt die CI nicht mehr, `handbuch.yml` prüft nur noch
+(`tests/handbuch.sh`). Was folgt, beschreibt das alte Verfahren und entfällt mit dem Abschalten von Outline;
+`outline` und `outline_id` im Kopf bleiben stehen, daraus entstehen die Weiterleitungen der alten Adressen.
+Die Adressen auf man.bashclub.org lassen die Nummern weg (`01-bereich/02-artikel.md` → `/checkmk-opnsense-agent/bereich/artikel/`).
+
 `render.py publish` legt Artikel ohne `outline_id` selbst an (gesucht wird zuerst über den Titel unter ihrem
 Bereich), bringt alle Seiten in die Reihenfolge des Handbuchs und aktualisiert die geänderten. `outline` und
 `outline_id` im Kopf sind danach optional, machen aber Umbenennungen sicher: Ohne ID legt ein neuer Titel eine neue
