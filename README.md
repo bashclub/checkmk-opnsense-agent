@@ -46,7 +46,7 @@ downgrade), the new file must compile, the agent is restarted; the result is in 
 
 ## Documentation
 
-The handbook (German, English to follow): https://docs.bashclub.org/s/checkmk-opnsense-agent – installation,
+The handbook (German, English to follow): https://man.bashclub.org/checkmk-opnsense-agent/ – installation,
 connecting to Checkmk (`onlyfrom`, encryption), all options and services, troubleshooting. The source is
 [docs/handbuch](docs/handbuch/_collection.md). Changes: [CHANGELOG.md](CHANGELOG.md), planned features:
 [ROADMAP.md](ROADMAP.md).

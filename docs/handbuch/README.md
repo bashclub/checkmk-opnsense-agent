@@ -1,9 +1,7 @@
 # Handbuch checkmk-opnsense-agent: Regeln für Autoren
 
-Das Handbuch entsteht hier im Repo und wird nach Outline veröffentlicht, wie die Handbücher von bashclub-zsync und
-trmm-web-relay:
-- öffentlich, ohne Login: https://docs.bashclub.org/s/checkmk-opnsense-agent
-- mit Login (für Autoren): https://docs.bashclub.org/collection/opnsense-agent-for-checkmk-uN5D2q804g
+Das Handbuch entsteht hier im Repo und erscheint öffentlich, ohne Login, auf https://man.bashclub.org/checkmk-opnsense-agent/
+(Workflow `man`, siehe Veröffentlichen). Die alten Adressen auf docs.bashclub.org leiten dorthin weiter.
 
 Jeder Push auf `main` veröffentlicht die geänderten Seiten (`.forgejo/workflows/handbuch.yml`, `ci.sh`,
 `render.py publish`, Secret `OUTLINE_API_KEY`). Weil `main` nur Releases bekommt, zeigt Outline immer den Stand des
