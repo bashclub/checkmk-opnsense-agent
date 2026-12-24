@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: BSD-2-Clause
+name: man
+# Das Handbuch (docs/handbuch) als statische Seite für man.bashclub.org/checkmk-opnsense-agent/ (MkDocs + Material, Baustein man aus
+# bashclub/ci-tools): in jedem PR bauen und gegen die CSP prüfen, die Seite als Artefakt ablegen (Vorschau).
+# Ausgeliefert wird bei jedem Push auf main und beim manuellen Start auf main (neu ausrollen ohne Push).
+# Secrets: DOCS_DEPLOY_HOST (Nutzer@Host), DOCS_DEPLOY_KEY (Schlüssel, per rrsync auf /srv/man/checkmk-opnsense-agent beschränkt),
+# DOCS_DEPLOY_KNOWN_HOSTS (Zeile aus ssh-keyscan).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/handbuch/**"
+      - ".forgejo/workflows/man.yml"
+  pull_request:
+    paths:
+      - "docs/handbuch/**"
+      - ".forgejo/workflows/man.yml"
+  workflow_dispatch:
+
+jobs:
+  man:
+    runs-on: debian-13
+    steps:
+      # Node.js für die Actions (upload-artifact), Git
+      - uses: https://code.bashclub.org/bashclub/ci-tools/setup-distro@v1
+      - name: Quellstand holen
+        run: |
+          rm -rf src && git init -q src && cd src
+          git fetch -q --depth 1 "${{ github.server_url }}/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: https://code.bashclub.org/bashclub/ci-tools/man@v1
+        with:
+          project: checkmk-opnsense-agent
+          source: src/docs/handbuch
+          out: build/man
+          shares: checkmk-opnsense-agent
+          deploy: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+          deploy-host: ${{ secrets.DOCS_DEPLOY_HOST }}
+          deploy-key: ${{ secrets.DOCS_DEPLOY_KEY }}
+          deploy-known-hosts: ${{ secrets.DOCS_DEPLOY_KNOWN_HOSTS }}
+      - uses: actions/upload-artifact@v3
+        with:
+          name: man-checkmk-opnsense-agent
+          path: build/man/checkmk-opnsense-agent
+          retention-days: 7
