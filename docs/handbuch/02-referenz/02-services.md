@@ -38,7 +38,9 @@ Zu einzelnen Services:
   (`/tmp/pkg_upgrade.json`, entsteht bei System › Firmware › Updates prüfen bzw. dem täglichen Cron-Job). Ab 1.2.17
   stört ein fehlendes oder kaputtes Changelog (`/usr/local/opnsense/changelog/index.json`) nicht mehr. Ab 1.2.18
   meldet er auch Updates von Plugins und Paketen ohne neue OPNsense-Version (WARN, Metrik `package_updates`, bis zu
-  10 Paketnamen im Text).
+  10 Paketnamen im Text). Das Datum hinter `available` stammt aus dem Changelog der angebotenen Version (bei einer
+  Revision wie 26.7.9_3 das von 26.7.9). Steht sie dort noch nicht, fehlt das Datum. Bis 1.2.22 kam es oft aus
+  einem falschen Eintrag, z. B. `26.7.9_3 available August 12, 2026`.
 - **Services** fragt die Dienste ab, die die OPNsense unter System › Diagnose › Dienste zeigt. Ab 1.2.18 dürfen
   Dienste, die in `skipservice` stehen, gestoppt sein, ohne dass der Service CRIT wird; der Text nennt sie
   (`stopped, ignored: …`). Angegeben wird der Name oder die Beschreibung aus der Dienste-Liste, Groß- und

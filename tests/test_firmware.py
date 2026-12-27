@@ -121,5 +121,52 @@ class TestFirmware(unittest.TestCase):
         self.assertIn("Version 26.7.9", line)
 
 
+# index.json of a 26.7.9_1 from issue #3: not sorted, the last entry of the series is 26.7.2
+CHANGELOG_ISSUE_3 = [
+    {"series": "26.7", "version": "26.7", "date": "July 15, 2026"},
+    {"series": "26.7", "version": "26.7.r2", "date": "July 09, 2026"},
+    {"series": "26.7", "version": "26.7.9", "date": "November 11, 2026"},
+    {"series": "26.7", "version": "26.7.7", "date": "October 13, 2026"},
+    {"series": "26.7", "version": "26.7.1", "date": "July 21, 2026"},
+    {"series": "26.7", "version": "26.7.6", "date": "October 08, 2026"},
+    {"series": "26.7", "version": "26.7.8", "date": "October 30, 2026"},
+    {"series": "26.7", "version": "26.7.r1", "date": "July 07, 2026"},
+    {"series": "26.7", "version": "26.7.3", "date": "August 27, 2026"},
+    {"series": "26.7", "version": "26.7.4", "date": "September 15, 2026"},
+    {"series": "26.7", "version": "26.7.5", "date": "September 30, 2026"},
+    {"series": "26.7", "version": "26.7.2", "date": "August 12, 2026"},
+]
+
+
+class TestReleaseDate(unittest.TestCase):
+    """#3: the date of the offered version came from the last changelog entry of the series"""
+
+    def test_revision_of_the_installed_version(self):
+        upgrade = pkg_upgrade([{"name": "opnsense", "current_version": "26.7.9_1", "new_version": "26.7.9_3"}])
+        line = run_firmware({"/tmp/pkg_upgrade.json": json.dumps(upgrade),
+                             "/usr/local/opnsense/changelog/index.json": json.dumps(CHANGELOG_ISSUE_3)})
+        self.assertIn("Version 26.7.9_1 (26.7.9_3 available November 11, 2026) Config changed:", line)
+
+    def test_new_version_with_unsorted_changelog(self):
+        changelog = CHANGELOG_ISSUE_3 + [{"series": "26.7", "version": "26.7.10", "date": "November 26, 2026"}]
+        changelog.insert(0, changelog.pop())
+        upgrade = pkg_upgrade([{"name": "opnsense", "current_version": "26.7.9", "new_version": "26.7.10"}])
+        line = run_firmware({"/tmp/pkg_upgrade.json": json.dumps(upgrade),
+                             "/usr/local/opnsense/changelog/index.json": json.dumps(changelog)})
+        self.assertIn("(26.7.10 available November 26, 2026)", line)
+
+    def test_version_not_yet_in_the_changelog(self):
+        """no date instead of a wrong one"""
+        upgrade = pkg_upgrade([{"name": "opnsense", "current_version": "26.7.9", "new_version": "26.7.10"}])
+        line = run_firmware({"/tmp/pkg_upgrade.json": json.dumps(upgrade),
+                             "/usr/local/opnsense/changelog/index.json": json.dumps(CHANGELOG_ISSUE_3)})
+        self.assertIn("Version 26.7.9 (26.7.10 available) Config changed:", line)
+
+    def test_changelog_order(self):
+        with FakeOPNsense() as checker:
+            versions = sorted(["26.7.10", "26.7", "26.7.r2", "26.7.9_3", "26.7.1", "26.7.r1", "26.7.9"], key=checker._changelog_key)
+        self.assertEqual(versions, ["26.7.r1", "26.7.r2", "26.7", "26.7.1", "26.7.9_3", "26.7.9", "26.7.10"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6,6 +6,11 @@ Development moved to https://code.bashclub.org/bashclub/checkmk-opnsense-agent w
 After an update, run a service discovery in Checkmk: several checks report new services or no longer report
 services that were wrong before.
 
+## 1.2.23 – unreleased
+- Firmware: the date of an available update came from the last changelog entry of the series, because
+  `index.json` is not sorted (e.g. `26.7.9_3 available August 12, 2026`, the date of 26.7.2). Now it is the date of
+  the offered version (26.7.9_3: 26.7.9); a version not yet in the changelog is shown without a date (#3).
+
 ## 1.2.22 – 2026-12-04
 - Old agent copies in `/usr/local/etc/rc.syshook.d/start` (e.g. `99-checkmk-agent` from an old manual install) are
   stopped and deleted by `--update` (also the cron job, even when up to date), `--start` and `--restart`. At boot the

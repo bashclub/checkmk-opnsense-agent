@@ -33,7 +33,7 @@
 ##
 
 
-__VERSION__ = "1.2.22"
+__VERSION__ = "1.2.23"
 
 import sys
 import os
@@ -515,15 +515,26 @@ class checkmk_checker(object):
             return []
         return [_entry for _entry in _changelog if type(_entry) == dict and _entry.get("version") and _entry.get("date")]
 
+    @staticmethod
+    def _changelog_key(version):
+        ## order of the changelog versions: 26.7.r1 < 26.7.r2 < 26.7 < 26.7.1 < 26.7.10 (revision _3 ignored)
+        _key = []
+        for _part in str(version).split("_")[0].split("."):
+            _rc = re.match(r"^r(\d+)$",_part)
+            _key.append(int(_part) if _part.isdigit() else (int(_rc.group(1)) - 1000 if _rc else -2000))
+        return _key + [0] * (3 - len(_key))
+
     def _getosinfo(self):
         _info = json.load(open("/usr/local/opnsense/version/core","r"))
         _changelog = self._read_changelog()
         _config_modified = os.stat("/conf/config.xml").st_mtime
+        _latest_versions = {}
         try:
             _default_version = {'series': _info.get("product_series"), 'version': _info.get("product_version"), 'date': time.strftime('%B %d, %Y')}
-            _latest_series = dict(map(lambda x: (x.get("series"),x),_changelog))
+            ## index.json is not sorted: the newest entry of the series by version, not the last one in the file (#3)
+            _series = [_entry for _entry in _changelog if _entry.get("series") == _info.get("product_series")]
             _latest_versions = dict(map(lambda x: (x.get("version"),x),_changelog))
-            _latest_firmware = _latest_series.get(_info.get("product_series"),_default_version)
+            _latest_firmware = dict(max(_series,key=lambda x: self._changelog_key(x.get("version"))) if _series else _default_version)
             _current_firmware = _latest_versions.get(_info.get("product_version").split("_")[0],_default_version).copy()
             _current_firmware["age"] = int(time.time() - time.mktime(time.strptime(_current_firmware.get("date"),"%B %d, %Y")))
             _current_firmware["version"] = _info.get("product_version")
@@ -540,7 +551,9 @@ class checkmk_checker(object):
             _package_updates = sorted(_name for _name in _upgrade_packages if _name and _name not in ("opnsense","opnsense-business"))
             _opnsense_package = _upgrade_packages.get("opnsense",_upgrade_packages.get("opnsense-business"))
             _current_firmware["version"] = _opnsense_package.get("current_version")
-            _latest_firmware["version"] = _opnsense_package.get("new_version")
+            _new_version = _opnsense_package.get("new_version")
+            ## date of the offered version (26.7.9_3 -> 26.7.9); not yet in the changelog: no date instead of a wrong one
+            _latest_firmware = dict(_latest_versions.get(str(_new_version).split("_")[0]) or {},version=_new_version)
         except:
             _current_firmware["version"] = _current_firmware["version"].split("_")[0]
             _latest_firmware["version"] = _current_firmware["version"] ## fixme ## no upgradepckg error on opnsense ... no new version
@@ -673,7 +686,8 @@ class checkmk_checker(object):
         _info["package_count"] = len(_packages)
         _info["packages"] = ", ".join(_packages[:10]) + (", ..." if len(_packages) > 10 else "")
         if _info.get("os_version") != _info.get("latest_version"):
-            return ["1 Firmware update_available=1|last_updated={version_age:.0f}|apply_finish_time={config_age:.0f}|package_updates={package_count} Version {os_version} ({latest_version} available {latest_date}) Config changed: {last_configchange}".format(**_info)]
+            _info["latest_date"] = f" {_info['latest_date']}" if _info.get("latest_date") else ""
+            return ["1 Firmware update_available=1|last_updated={version_age:.0f}|apply_finish_time={config_age:.0f}|package_updates={package_count} Version {os_version} ({latest_version} available{latest_date}) Config changed: {last_configchange}".format(**_info)]
         if _packages: ## plugins/packages only, no new OPNsense version (#84)
             return ["1 Firmware update_available=1|last_updated={version_age:.0f}|apply_finish_time={config_age:.0f}|package_updates={package_count} Version {os_version}, {package_count} package updates: {packages} Config changed: {last_configchange}".format(**_info)]
         return ["0 Firmware update_available=0|last_updated={version_age:.0f}|apply_finish_time={config_age:.0f}|package_updates=0 Version {os_version}  Config changed: {last_configchange}".format(**_info)]
